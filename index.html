@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Habits</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Habits">
+<meta name="theme-color" content="#FBF7F0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-outer:#e9e4da;
+    --bg:#FBF7F0;
+    --card:#fff;
+    --ink:#33302B;
+    --muted:#8B8477;
+    --track:#F0EADF;
+    --done:#6FA482;
+    --skip:#6F95C2;
+    --na:#E4DCCE;
+    --border:#EDE6DA;
+    --border2:#F0EADF;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg-outer);
+    font-family:'Nunito',system-ui,sans-serif;
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+  }
+  #app{
+    width:100%;
+    max-width:480px;
+    min-height:100vh;
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  button{font-family:inherit}
+  ::-webkit-scrollbar{height:0;width:0}
+  @keyframes popIn{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:none}}
+
+  /* Header */
+  .header{padding:max(24px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left));background:var(--bg);flex:none;border-bottom:1px solid var(--border)}
+  .header-top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+  .title{font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1}
+  .today-label{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:3px}
+  .tabs{display:flex;background:#EAE2D4;border-radius:11px;padding:3px;gap:2px}
+  .tab-btn{border:none;cursor:pointer;font-size:13px;font-weight:800;padding:6px 14px;border-radius:9px;background:transparent;color:var(--muted)}
+  .tab-btn.active{background:var(--ink);color:#fff}
+  .nav-row{display:flex;align-items:center;justify-content:space-between}
+  .nav-controls{display:flex;align-items:center;gap:10px}
+  .nav-btn{width:30px;height:30px;border:none;background:#fff;border-radius:9px;box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:pointer;font-size:15px;color:#57524a;display:flex;align-items:center;justify-content:center}
+  .period-label{font-size:15.5px;font-weight:700;min-width:120px;text-align:center}
+  .legend{display:flex;gap:11px;align-items:center}
+  .legend-item{display:flex;align-items:center;gap:4px}
+  .legend-dot{width:11px;height:11px;border-radius:4px;display:inline-block}
+  .legend-label{font-size:11px;color:var(--muted);font-weight:600}
+
+  /* Body scroll area */
+  .body{flex:1;overflow-y:auto;padding:16px max(18px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left))}
+  .card{background:var(--card);border-radius:20px;box-shadow:0 2px 10px rgba(60,50,30,.05);border:1px solid var(--border2)}
+
+  /* Week grid */
+  .week-card{padding:14px 14px 16px}
+  .week-head{display:grid;grid-template-columns:78px repeat(7,1fr);gap:5px;align-items:center;margin-bottom:8px}
+  .dow-cell{text-align:center}
+  .dow-label{font-size:10px;font-weight:700;color:#A79E8E;text-transform:uppercase;letter-spacing:.3px}
+  .dow-num{font-size:12.5px;font-weight:800;margin-top:2px;width:22px;height:22px;line-height:22px;margin-left:auto;margin-right:auto;border-radius:7px;color:var(--ink)}
+  .dow-num.today{background:var(--ink);color:#fff}
+  .habit-row{display:grid;grid-template-columns:78px repeat(7,1fr);gap:5px;align-items:center;margin-top:5px}
+  .habit-name-wrap{display:flex;align-items:center;gap:7px;overflow:hidden}
+  .habit-ab{width:25px;height:25px;border-radius:8px;background:#EFE7D9;flex:none;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;color:#8a7f68}
+  .habit-name{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text;border-bottom:1px dashed #D8CFBE}
+  .habit-name-input{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink);width:100%;min-width:0;border:1.5px solid #C9BEA9;border-radius:6px;padding:2px 5px;outline:none;background:var(--bg)}
+  .cell{border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;aspect-ratio:1;user-select:none;transition:transform .08s}
+  .cell.none{background:#fff;border:1.5px dashed #E1D9C9}
+  .cell.done{background:var(--done)}
+  .cell.skip{background:var(--skip)}
+  .cell.na{background:var(--na)}
+  .cell:active{transform:scale(.92)}
+  .cell svg{pointer-events:none}
+
+  /* Summary */
+  .summary-card{margin-top:16px;padding:16px 16px 8px}
+  .summary-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .summary-title{font-size:15px;font-weight:800}
+  .summary-sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+  .ring{width:45px;height:45px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}
+  .ring-inner{width:33px;height:33px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+  .summary-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #F3EEE4}
+  .summary-ab{width:22px;height:22px;border-radius:7px;background:#EFE7D9;flex:none;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;color:#8a7f68}
+  .summary-name{font-size:13px;font-weight:700;width:82px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .summary-track{flex:1;height:8px;background:var(--track);border-radius:6px;overflow:hidden}
+  .summary-bar{height:100%;background:var(--done);border-radius:6px}
+  .summary-frac{font-size:12px;font-weight:700;color:#57524a;width:40px;text-align:right}
+
+  /* Month view */
+  .chip-row{display:flex;gap:7px;overflow-x:auto;padding-bottom:12px;margin:-2px -2px 4px}
+  .chip{border:1.5px solid #EBE4D8;background:#fff;color:#57524a;font-size:12.5px;font-weight:700;padding:7px 14px;border-radius:11px;white-space:nowrap;cursor:pointer;flex:none}
+  .chip.active{border-color:var(--ink);background:var(--ink);color:#fff}
+  .chip.add{border-style:dashed;color:var(--muted);background:transparent}
+  .add-habit-btn{width:100%;border:1.5px dashed #D8CFBE;background:transparent;color:var(--muted);font-family:inherit;font-weight:700;font-size:12.5px;padding:10px;border-radius:12px;cursor:pointer;margin-top:10px}
+  .add-habit-btn:hover{background:#F6F1E7}
+  .month-card{padding:16px 14px}
+  .month-head{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+  .month-head .sel-name{color:var(--ink);cursor:text;border-bottom:1px dashed #D8CFBE}
+  .month-head input{font-family:inherit;font-size:13px;font-weight:700;color:var(--ink);width:130px;border:1.5px solid #C9BEA9;border-radius:6px;padding:2px 6px;outline:none;background:var(--bg)}
+  .month-dow-row{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:6px}
+  .month-dow{text-align:center;font-size:10px;font-weight:700;color:#A79E8E;text-transform:uppercase}
+  .month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .month-cell{aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;cursor:pointer}
+  .month-cell.pad{cursor:default}
+
+  /* Context menu */
+  .menu-overlay{position:fixed;inset:0;z-index:100}
+  .menu{position:fixed;z-index:101;background:#fff;border-radius:14px;padding:10px 8px 8px;width:182px;box-shadow:0 12px 32px rgba(40,32,18,.22),0 0 0 1px rgba(0,0,0,.04);animation:popIn .12s ease}
+  .menu-title{font-size:11px;font-weight:800;color:var(--muted);padding:2px 10px 8px;text-transform:uppercase;letter-spacing:.4px}
+  .menu-btn{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;padding:9px 10px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--ink);text-align:left}
+  .menu-btn:hover{background:#F6F1E7}
+  .menu-dot{width:12px;height:12px;border-radius:5px;flex:none;display:inline-block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "habitTracker.v1";
+
+  var COLORS = { done:"#6FA482", skip:"#6F95C2", na:"#E4DCCE" };
+  var DOW_LETTERS = ["M","T","W","T","F","S","S"];
+  var MONTHS_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var DAY_NAMES = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+  var DEFAULT_HABITS = [
+    { id:"barre", name:"Barre" },
+    { id:"run", name:"Running" },
+    { id:"read", name:"Reading" },
+    { id:"cook", name:"Cooking" },
+    { id:"clean", name:"Cleaning" },
+    { id:"meditate", name:"Meditate" },
+    { id:"journal", name:"Journal" },
+    { id:"stretch", name:"Stretch" }
+  ];
+
+  function abbr(name){ return (name || "").slice(0,2); }
+
+  // ---- state ----
+  var state = loadState();
+
+  function loadState(){
+    var fallback = {
+      view: "week",
+      weekOffset: 0,
+      monthOffset: 0,
+      selHabit: DEFAULT_HABITS[0].id,
+      habits: DEFAULT_HABITS,
+      records: {}
+    };
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return fallback;
+      var saved = JSON.parse(raw);
+      return {
+        view: "week",
+        weekOffset: 0,
+        monthOffset: 0,
+        selHabit: saved.selHabit || (saved.habits && saved.habits[0] && saved.habits[0].id) || DEFAULT_HABITS[0].id,
+        habits: Array.isArray(saved.habits) && saved.habits.length ? saved.habits : DEFAULT_HABITS,
+        records: saved.records || {}
+      };
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function saveState(){
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        habits: state.habits,
+        records: state.records,
+        selHabit: state.selHabit
+      }));
+    } catch (e) { /* storage unavailable, ignore */ }
+  }
+
+  // transient (non-persisted) UI state
+  var ui = { editHabit: null, editVal: "", menu: null, lpTimer: null, lpFired: false };
+
+  // ---- date helpers ----
+  function today(){
+    var n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+  var TODAY = today();
+  function pad(n){ return String(n).padStart(2, "0"); }
+  function dateKey(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+  function addDays(d,n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()+n); }
+  function startOfWeek(d){ var dow=(d.getDay()+6)%7; return addDays(d,-dow); }
+  function isFuture(d){ return d.getTime() > TODAY.getTime(); }
+  function isSameDay(a,b){ return dateKey(a) === dateKey(b); }
+
+  function habitById(id){ return state.habits.find(function(h){ return h.id === id; }); }
+  function habitName(id){ var h = habitById(id); return h ? h.name : ""; }
+
+  function getStatus(habitId, key){
+    var v = state.records[habitId + "|" + key];
+    return v || "none";
+  }
+  function setStatus(habitId, key, status){
+    var k = habitId + "|" + key;
+    if (status === "none") delete state.records[k];
+    else state.records[k] = status;
+    saveState();
+  }
+  function toggleCell(habitId, key, d){
+    if (isFuture(d)) return;
+    var cur = getStatus(habitId, key);
+    setStatus(habitId, key, cur === "done" ? "none" : "done");
+  }
+
+  // ---- rename ----
+  function startEdit(id){ ui.editHabit = id; ui.editVal = habitName(id); render(); }
+  function saveEdit(){
+    if (ui.editHabit == null) return;
+    var nm = (ui.editVal || "").trim();
+    if (nm){
+      state.habits = state.habits.map(function(h){
+        return h.id === ui.editHabit ? Object.assign({}, h, { name: nm }) : h;
+      });
+      saveState();
+    }
+    ui.editHabit = null;
+    render();
+  }
+  function cancelEdit(){ ui.editHabit = null; render(); }
+
+  // ---- add / delete habits ----
+  function addHabit(){
+    var id = "h" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    state.habits = state.habits.concat([{ id: id, name: "New habit" }]);
+    state.selHabit = id;
+    saveState();
+    startEdit(id);
+  }
+  function deleteHabit(id){
+    var h = habitById(id);
+    if (!h) return;
+    if (!window.confirm('Delete "' + h.name + '"? This removes all its tracked days too.')) return;
+    state.habits = state.habits.filter(function(x){ return x.id !== id; });
+    Object.keys(state.records).forEach(function(k){
+      if (k.indexOf(id + "|") === 0) delete state.records[k];
+    });
+    if (state.selHabit === id){ state.selHabit = state.habits[0] ? state.habits[0].id : null; }
+    if (ui.editHabit === id){ ui.editHabit = null; }
+    saveState();
+    render();
+  }
+
+  // ---- context menus (day-status menu + habit rename/delete menu) ----
+  function clampMenu(x, y, mw, mh){
+    var mx = x, my = y;
+    if (mx + mw > window.innerWidth - 8) mx = window.innerWidth - mw - 8;
+    if (my + mh > window.innerHeight - 8) my = window.innerHeight - mh - 8;
+    return { x: Math.max(8,mx), y: Math.max(8,my) };
+  }
+  function openDayMenu(habitId, key, name, x, y){
+    var p = clampMenu(x, y, 182, 210);
+    ui.menu = { kind:"day", habitId: habitId, key: key, name: name, x: p.x, y: p.y };
+    render();
+  }
+  function openHabitMenu(habitId, name, x, y){
+    var p = clampMenu(x, y, 182, 140);
+    ui.menu = { kind:"habit", habitId: habitId, name: name, x: p.x, y: p.y };
+    render();
+  }
+  function closeMenu(){ ui.menu = null; render(); }
+  function pickStatus(status){
+    if (ui.menu){ setStatus(ui.menu.habitId, ui.menu.key, status); }
+    ui.menu = null;
+    render();
+  }
+
+  // ---- long-press handling (shared by day cells + habit name/chip labels) ----
+  function cellPointerDown(habitId, key, name, e){
+    ui.lpFired = false;
+    clearTimeout(ui.lpTimer);
+    var x = e.clientX, y = e.clientY;
+    ui.lpTimer = setTimeout(function(){
+      ui.lpFired = true;
+      openDayMenu(habitId, key, name, x, y);
+    }, 400);
+  }
+  function habitPointerDown(habitId, name, e){
+    ui.lpFired = false;
+    clearTimeout(ui.lpTimer);
+    var x = e.clientX, y = e.clientY;
+    ui.lpTimer = setTimeout(function(){
+      ui.lpFired = true;
+      openHabitMenu(habitId, name, x, y);
+    }, 400);
+  }
+  function cellClick(habitId, key, d){
+    if (ui.lpFired){ ui.lpFired = false; return; }
+    toggleCell(habitId, key, d);
+    render();
+  }
+
+  // ---- svg marks ----
+  function markSvg(status){
+    if (status === "done") return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4 4.3L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (status === "skip") return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M6 5l6 7-6 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 5l6 7-6 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (status === "na") return '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 12h12" stroke="#B4AA9A" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    return "";
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+
+  // ---- render: week view ----
+  function renderWeek(){
+    var wStart = addDays(startOfWeek(TODAY), state.weekOffset * 7);
+    var weekDates = [];
+    for (var i=0;i<7;i++) weekDates.push(addDays(wStart,i));
+
+    var head = '<div class="week-head"><div></div>' + weekDates.map(function(d,i){
+      var t = isSameDay(d, TODAY);
+      return '<div class="dow-cell"><div class="dow-label">' + DOW_LETTERS[i] + '</div>' +
+        '<div class="dow-num' + (t ? " today" : "") + '">' + d.getDate() + '</div></div>';
+    }).join("") + '</div>';
+
+    var rows = state.habits.map(function(h){
+      var nameHtml;
+      if (ui.editHabit === h.id){
+        nameHtml = '<input class="habit-name-input" id="rename-input" value="' + esc(ui.editVal) + '" data-role="rename-input">';
+      } else {
+        nameHtml = '<div class="habit-name" data-action="edit-start" data-habit="' + h.id + '" data-longpress-habit="' + h.id + '" data-longpress-name="' + esc(h.name) + '">' + esc(h.name) + '</div>';
+      }
+      var cells = weekDates.map(function(d){
+        var key = dateKey(d);
+        var status = getStatus(h.id, key);
+        var future = isFuture(d);
+        return '<div class="cell ' + status + '"' +
+          (future ? "" : ' data-action="cell" data-habit="' + h.id + '" data-date="' + key + '" data-name="' + esc(h.name) + '"') +
+          (future ? ' style="opacity:.35;cursor:default"' : "") +
+          '>' + markSvg(status) + '</div>';
+      }).join("");
+      return '<div class="habit-row">' +
+        '<div class="habit-name-wrap"><div class="habit-ab">' + esc(abbr(h.name)) + '</div>' + nameHtml + '</div>' +
+        cells + '</div>';
+    }).join("");
+
+    var emptyMsg = state.habits.length === 0
+      ? '<div style="padding:10px 4px 14px;color:var(--muted);font-size:12.5px;font-weight:600">No habits yet — add one below.</div>' : "";
+    var addRow = '<button class="add-habit-btn" data-action="add-habit">+ Add habit</button>';
+
+    var totDone = 0, totApp = 0;
+    var summaryRows = state.habits.map(function(h){
+      var done=0, app=0;
+      weekDates.forEach(function(d){
+        if (isFuture(d)) return;
+        var st = getStatus(h.id, dateKey(d));
+        if (st === "na") return;
+        app++; if (st === "done") done++;
+      });
+      totDone += done; totApp += app;
+      var pct = app ? Math.round(done/app*100) : 0;
+      return summaryRowHtml(h, done, app, pct);
+    }).join("");
+    var wPct = totApp ? Math.round(totDone/totApp*100) : 0;
+
+    var wEnd = addDays(wStart,6);
+    lastPeriodLabel = wStart.getMonth() === wEnd.getMonth()
+      ? MONTHS_SHORT[wStart.getMonth()] + " " + wStart.getDate() + " – " + wEnd.getDate()
+      : MONTHS_SHORT[wStart.getMonth()] + " " + wStart.getDate() + " – " + MONTHS_SHORT[wEnd.getMonth()] + " " + wEnd.getDate();
+
+    var summaryCard = state.habits.length === 0 ? "" :
+      '<div class="card summary-card">' +
+      summaryHeadHtml("This week", totDone, totApp, wPct) +
+      summaryRows +
+      '</div>';
+
+    return '<div class="card week-card">' + head + emptyMsg + rows + addRow + '</div>' + summaryCard;
+  }
+
+  function summaryHeadHtml(title, done, app, pct){
+    return '<div class="summary-head"><div><div class="summary-title">' + title + '</div>' +
+      '<div class="summary-sub">' + done + " of " + app + ' done</div></div>' +
+      '<div class="ring" style="background-image:conic-gradient(' + COLORS.done + ' ' + (pct*3.6) + 'deg, #F0EADF 0deg)">' +
+      '<div class="ring-inner">' + pct + '%</div></div></div>';
+  }
+  function summaryRowHtml(h, done, app, pct){
+    return '<div class="summary-row">' +
+      '<div class="summary-ab">' + esc(abbr(h.name)) + '</div>' +
+      '<div class="summary-name">' + esc(h.name) + '</div>' +
+      '<div class="summary-track"><div class="summary-bar" style="width:' + Math.max(pct,0) + '%;min-width:' + (pct>0?"7px":"0") + '"></div></div>' +
+      '<div class="summary-frac">' + done + "/" + app + '</div></div>';
+  }
+
+  // ---- render: month view ----
+  function renderMonth(){
+    var mBase = new Date(TODAY.getFullYear(), TODAY.getMonth() + state.monthOffset, 1);
+    var my = mBase.getFullYear(), mm = mBase.getMonth();
+    var dim = new Date(my, mm+1, 0).getDate();
+    var gridStart = startOfWeek(new Date(my, mm, 1));
+
+    lastPeriodLabel = MONTHS_FULL[mm] + " " + my;
+
+    if (!habitById(state.selHabit) && state.habits.length){ state.selHabit = state.habits[0].id; }
+    var hasHabits = state.habits.length > 0;
+
+    var chips = state.habits.map(function(h){
+      var active = state.selHabit === h.id;
+      return '<button class="chip' + (active ? " active" : "") + '" data-action="select-habit" data-habit="' + h.id + '" data-longpress-habit="' + h.id + '" data-longpress-name="' + esc(h.name) + '">' + esc(h.name) + '</button>';
+    }).join("") + '<button class="chip add" data-action="add-habit">+ Add</button>';
+
+    if (!hasHabits){
+      return '<div class="chip-row">' + chips + '</div>' +
+        '<div class="card month-card">' +
+        '<div style="color:var(--muted);font-size:13px;font-weight:600;text-align:center;padding:24px 4px">No habits yet — tap + Add to start.</div>' +
+        '</div>';
+    }
+
+    var dowRow = DOW_LETTERS.map(function(w){ return '<div class="month-dow">' + w + '</div>'; }).join("");
+
+    var cells = "";
+    for (var i=0;i<42;i++){
+      var d = addDays(gridStart, i);
+      var inMonth = d.getMonth() === mm;
+      var key = dateKey(d);
+      var isT = isSameDay(d, TODAY);
+      if (!inMonth){
+        cells += '<div class="month-cell pad" style="color:#CFC7B8;border:1.5px solid transparent;background:transparent">' + d.getDate() + '</div>';
+        continue;
+      }
+      var status = getStatus(state.selHabit, key);
+      var future = isFuture(d);
+      var bg = "#fff", col = "#33302B", bd = "1.5px solid #F2ECE1";
+      if (status === "done"){ bg = COLORS.done; col = "#fff"; bd = "1.5px solid " + COLORS.done; }
+      else if (status === "skip"){ bg = COLORS.skip; col = "#fff"; bd = "1.5px solid " + COLORS.skip; }
+      else if (status === "na"){ bg = COLORS.na; col = "#8f8672"; bd = "1.5px solid " + COLORS.na; }
+      var border = isT ? "2px solid #33302B" : bd;
+      cells += '<div class="month-cell"' +
+        (future ? ' style="background:' + bg + ';color:' + col + ';border:' + border + ';opacity:.35;cursor:default"' :
+          ' style="background:' + bg + ';color:' + col + ';border:' + border + '" data-action="cell" data-habit="' + state.selHabit + '" data-date="' + key + '" data-name="' + esc(habitName(state.selHabit)) + '"') +
+        '>' + d.getDate() + '</div>';
+    }
+
+    var monthHeadInner;
+    if (ui.editHabit === state.selHabit){
+      monthHeadInner = '<input id="rename-input" data-role="rename-input" value="' + esc(ui.editVal) + '">';
+    } else {
+      monthHeadInner = '<span class="sel-name" data-action="edit-start" data-habit="' + state.selHabit + '" data-longpress-habit="' + state.selHabit + '" data-longpress-name="' + esc(habitName(state.selHabit)) + '">' + esc(habitName(state.selHabit)) + '</span>';
+    }
+
+    var totDone = 0, totApp = 0;
+    var rows = state.habits.map(function(h){
+      var done=0, app=0;
+      for (var dd=1; dd<=dim; dd++){
+        var d2 = new Date(my, mm, dd);
+        if (isFuture(d2)) continue;
+        var st = getStatus(h.id, dateKey(d2));
+        if (st === "na") continue;
+        app++; if (st === "done") done++;
+      }
+      totDone += done; totApp += app;
+      var pct = app ? Math.round(done/app*100) : 0;
+      return { h: h, done: done, app: app, pct: pct };
+    }).sort(function(a,b){ return b.pct - a.pct; }).map(function(r){
+      return summaryRowHtml(r.h, r.done, r.app, r.pct);
+    }).join("");
+    var mPct = totApp ? Math.round(totDone/totApp*100) : 0;
+
+    return '<div class="chip-row">' + chips + '</div>' +
+      '<div class="card month-card">' +
+      '<div class="month-head">Calendar &middot; ' + monthHeadInner + '</div>' +
+      '<div class="month-dow-row">' + dowRow + '</div>' +
+      '<div class="month-grid">' + cells + '</div>' +
+      '</div>' +
+      '<div class="card summary-card">' +
+      summaryHeadHtml("This month", totDone, totApp, mPct) +
+      rows +
+      '</div>';
+  }
+
+  // ---- context menu markup ----
+  function renderMenu(){
+    if (!ui.menu) return "";
+
+    if (ui.menu.kind === "habit"){
+      var hbtns =
+        '<button class="menu-btn" data-action="menu-habit-rename"><span class="menu-dot" style="background:#fff;border:1.5px dashed #C9C1B2"></span>Rename</button>' +
+        '<button class="menu-btn" data-action="menu-habit-delete" style="color:#B24B4B"><span class="menu-dot" style="background:#E7B8B8"></span>Delete habit</button>';
+      return '<div class="menu-overlay" data-action="menu-close"></div>' +
+        '<div class="menu" style="left:' + ui.menu.x + 'px;top:' + ui.menu.y + 'px">' +
+        '<div class="menu-title">' + esc(ui.menu.name) + '</div>' + hbtns + '</div>';
+    }
+
+    var options = [
+      { label:"Done", color: COLORS.done, status:"done" },
+      { label:"Skipped", color: COLORS.skip, status:"skip" },
+      { label:"Not relevant", color: COLORS.na, status:"na" },
+      { label:"Clear", status:"none", outline:true }
+    ];
+    var btns = options.map(function(o){
+      var dotStyle = o.outline ? "background:#fff;border:1.5px dashed #C9C1B2" : "background:" + o.color;
+      return '<button class="menu-btn" data-action="menu-pick" data-status="' + o.status + '">' +
+        '<span class="menu-dot" style="' + dotStyle + '"></span>' + o.label + '</button>';
+    }).join("");
+    return '<div class="menu-overlay" data-action="menu-close"></div>' +
+      '<div class="menu" style="left:' + ui.menu.x + 'px;top:' + ui.menu.y + 'px">' +
+      '<div class="menu-title">' + esc(ui.menu.name) + '</div>' + btns + '</div>';
+  }
+
+  // ---- top-level render ----
+  var lastPeriodLabel = "";
+
+  function render(){
+    var app = document.getElementById("app");
+    var isWeek = state.view === "week";
+    var bodyHtml = isWeek ? renderWeek() : renderMonth();
+
+    app.innerHTML =
+      '<div class="header">' +
+        '<div class="header-top">' +
+          '<div><div class="title">Habits</div>' +
+          '<div class="today-label">' + DAY_NAMES[TODAY.getDay()] + ", " + MONTHS_FULL[TODAY.getMonth()] + " " + TODAY.getDate() + '</div></div>' +
+          '<div class="tabs">' +
+            '<button class="tab-btn' + (isWeek?" active":"") + '" data-action="set-view" data-view="week">Week</button>' +
+            '<button class="tab-btn' + (!isWeek?" active":"") + '" data-action="set-view" data-view="month">Month</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="nav-row">' +
+          '<div class="nav-controls">' +
+            '<button class="nav-btn" data-action="prev">‹</button>' +
+            '<div class="period-label" id="period-label">' + lastPeriodLabel + '</div>' +
+            '<button class="nav-btn" data-action="next">›</button>' +
+          '</div>' +
+          '<div class="legend">' +
+            '<div class="legend-item"><span class="legend-dot" style="background:' + COLORS.done + '"></span><span class="legend-label">Done</span></div>' +
+            '<div class="legend-item"><span class="legend-dot" style="background:' + COLORS.skip + '"></span><span class="legend-label">Skip</span></div>' +
+            '<div class="legend-item"><span class="legend-dot" style="background:#E4DCCE"></span><span class="legend-label">N/A</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="body">' + bodyHtml + '</div>' +
+      renderMenu();
+
+    var input = document.getElementById("rename-input");
+    if (input){ input.focus(); input.select(); }
+  }
+
+  // ---- event delegation ----
+  var app = document.getElementById("app");
+
+  app.addEventListener("click", function(e){
+    var t = e.target.closest("[data-action]");
+    if (!t) return;
+    var isLpTarget = t.matches('[data-action="cell"]') || t.hasAttribute("data-longpress-habit");
+    if (isLpTarget && ui.lpFired){ ui.lpFired = false; return; }
+    var action = t.getAttribute("data-action");
+    if (action === "set-view"){ state.view = t.getAttribute("data-view"); render(); }
+    else if (action === "prev"){ if (state.view==="week") state.weekOffset--; else state.monthOffset--; render(); }
+    else if (action === "next"){ if (state.view==="week") state.weekOffset++; else state.monthOffset++; render(); }
+    else if (action === "edit-start"){ startEdit(t.getAttribute("data-habit")); }
+    else if (action === "select-habit"){ state.selHabit = t.getAttribute("data-habit"); render(); }
+    else if (action === "add-habit"){ addHabit(); }
+    else if (action === "cell"){
+      var habitId = t.getAttribute("data-habit"), key = t.getAttribute("data-date");
+      var parts = key.split("-").map(Number);
+      var d = new Date(parts[0], parts[1]-1, parts[2]);
+      cellClick(habitId, key, d);
+    }
+    else if (action === "menu-pick"){ pickStatus(t.getAttribute("data-status")); }
+    else if (action === "menu-close"){ closeMenu(); }
+    else if (action === "menu-habit-rename"){ var rid = ui.menu.habitId; closeMenu(); startEdit(rid); }
+    else if (action === "menu-habit-delete"){ var did = ui.menu.habitId; closeMenu(); deleteHabit(did); }
+  });
+
+  app.addEventListener("pointerdown", function(e){
+    var cellT = e.target.closest('[data-action="cell"]');
+    var habitT = !cellT && e.target.closest('[data-longpress-habit]');
+    if (!cellT && !habitT) return;
+    ui.lpFired = false;
+    clearTimeout(ui.lpTimer);
+    if (cellT){
+      cellPointerDown(cellT.getAttribute("data-habit"), cellT.getAttribute("data-date"), cellT.getAttribute("data-name"), e);
+    } else {
+      habitPointerDown(habitT.getAttribute("data-longpress-habit"), habitT.getAttribute("data-longpress-name"), e);
+    }
+  });
+  app.addEventListener("pointerup", function(){ clearTimeout(ui.lpTimer); });
+  app.addEventListener("pointerleave", function(e){
+    if (e.target.closest && e.target.closest('[data-action="cell"], [data-longpress-habit]')) clearTimeout(ui.lpTimer);
+  }, true);
+
+  app.addEventListener("contextmenu", function(e){
+    var cellT = e.target.closest('[data-action="cell"]');
+    if (cellT){
+      e.preventDefault();
+      clearTimeout(ui.lpTimer);
+      ui.lpFired = true;
+      openDayMenu(cellT.getAttribute("data-habit"), cellT.getAttribute("data-date"), cellT.getAttribute("data-name"), e.clientX, e.clientY);
+      return;
+    }
+    var habitT = e.target.closest('[data-longpress-habit]');
+    if (habitT){
+      e.preventDefault();
+      clearTimeout(ui.lpTimer);
+      ui.lpFired = true;
+      openHabitMenu(habitT.getAttribute("data-longpress-habit"), habitT.getAttribute("data-longpress-name"), e.clientX, e.clientY);
+    }
+  });
+
+  app.addEventListener("input", function(e){
+    if (e.target && e.target.getAttribute("data-role") === "rename-input"){
+      ui.editVal = e.target.value;
+    }
+  });
+  app.addEventListener("keydown", function(e){
+    if (e.target && e.target.getAttribute("data-role") === "rename-input"){
+      if (e.key === "Enter") e.target.blur();
+      else if (e.key === "Escape") cancelEdit();
+    }
+  });
+  app.addEventListener("focusout", function(e){
+    if (e.target && e.target.getAttribute("data-role") === "rename-input"){
+      saveEdit();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
